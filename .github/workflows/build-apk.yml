@@ -50,15 +50,20 @@ jobs:
             echo "APK_PATH=app-source/app/build/outputs/apk/debug/*.apk" >> $GITHUB_ENV
             exit 0
           fi
-          echo "Es web, buscando index.html..."
-          # AQUÍ ESTÁ EL ARREGLO: busca donde está el index.html de verdad
-          INDEX_PATH=$(find app-source -name "index.html" | head -n 1)
-          echo "index.html encontrado en: $INDEX_PATH"
-          INDEX_DIR=$(dirname "$INDEX_PATH")
-          rm -rf web-app && mkdir -p web-app
-          cp -r "$INDEX_DIR"/* web-app/
-          echo "--- CONTENIDO FINAL DE web-app ---"
-          ls -lh web-app
+          echo "Es web, buscando el archivo HTML..."
+          # ARREGLO: busca CUALQUIER .html, no solo index.html
+          HTML_FILE=$(find app-source -name "*.html" | head -n 1)
+          echo "HTML encontrado: $HTML_FILE"
+          rm -rf /tmp/web-app && mkdir -p /tmp/web-app
+          HTML_DIR=$(dirname "$HTML_FILE")
+          cp -r "$HTML_DIR"/. /tmp/web-app/
+          # Si el archivo no se llamaba index.html, lo renombramos
+          if [ ! -f "/tmp/web-app/index.html" ]; then
+            cp "$HTML_FILE" /tmp/web-app/index.html
+          fi
+          echo "--- CONTENIDO FINAL ---"
+          ls -lh /tmp/web-app
+          rm -rf web-app && mv /tmp/web-app web-app
           npm install -g @capacitor/cli
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
