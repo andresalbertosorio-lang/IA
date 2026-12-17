@@ -10,39 +10,45 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Descarga tu repo
       - name: Checkout del repo
         uses: actions/checkout@v4
 
-      # 2. Descomprime tu ZIP
-      # Pon tu proyecto como app.zip en la raíz del repo
-      - name: Descomprimir ZIP
+      - name: Descomprimir ZIP (auto-detecta el nombre)
         run: |
           ls -lh
-          unzip -o app.zip -d app-source
+          # Busca el primer zip que haya en el repo
+          ZIP_FILE=$(ls *.zip | head -n 1)
+          echo "ZIP encontrado: $ZIP_FILE"
+          rm -rf app-source
+          mkdir -p app-source
+          unzip -o "$ZIP_FILE" -d app-source
+          echo "--- CONTENIDO DEL ZIP ---"
           ls -lh app-source
+          find app-source -maxdepth 2 -type f | head -n 50
 
-      # 3. Instala Java (necesario para Android)
       - name: Instalar Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      # 4. Instala el SDK de Android
       - name: Instalar Android SDK
         uses: android-actions/setup-android@v3
 
-      # 5. Compila el APK
       - name: Compilar APK
         working-directory: app-source
         run: |
+          # Si el zip venía con una carpeta adentro, entra a ella
+          if [ ! -f "gradlew" ]; then
+            SUBDIR=$(find . -maxdepth 2 -name "gradlew" | head -n 1 | xargs dirname)
+            echo "Moviéndose a $SUBDIR"
+            cd "$SUBDIR"
+          fi
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
-      # 6. Sube el APK para que lo descargues
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
           name: mi-app-apk
-          path: app-source/app/build/outputs/apk/debug/*.apk
+          path: app-source/**/app/build/outputs/apk/debug/*.apk
